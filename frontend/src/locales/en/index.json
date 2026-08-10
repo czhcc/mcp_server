@@ -1,0 +1,20 @@
+{
+  "login": {
+    "title": "MCP Platform",
+    "subtitle": "MCP Tool Management Platform",
+    "username": "Username",
+    "password": "Password",
+    "usernamePlaceholder": "Enter username",
+    "passwordPlaceholder": "Enter password",
+    "submit": "Login",
+    "loading": "Logging in...",
+    "defaultCredentials": "Default: admin / password: 123456"
+  },
+  "main": {
+    "title": "MCP Platform",
+    "welcome": "Welcome to MCP Tool Management Platform",
+    "description": "A modern platform for managing MCP tools",
+    "emptyState": "No content yet, features under development",
+    "logout": "Logout"
+  }
+}

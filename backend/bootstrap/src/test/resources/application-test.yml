@@ -1,0 +1,29 @@
+#
+# MCP工具管理平台 - 测试环境配置
+# @author czh
+# @since 2026-08-10
+#
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+  
+  flyway:
+    enabled: false
+
+jwt:
+  secret: test-jwt-secret-key-for-testing-only
+  expiration: 3600000  # 1小时
+
+logging:
+  level:
+    root: INFO
+    com.trs: DEBUG

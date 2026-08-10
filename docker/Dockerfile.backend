@@ -1,0 +1,26 @@
+# MCP工具管理平台 - 后端Docker镜像
+# @author czh
+# @since 2026-08-10
+
+FROM eclipse-temurin:21-jre-alpine
+
+LABEL maintainer="czh"
+LABEL description="MCP Platform Backend"
+
+WORKDIR /app
+
+# 创建数据目录
+RUN mkdir -p /app/data
+
+# 复制构建产物
+COPY backend/bootstrap/target/*.jar app.jar
+
+# 暴露端口
+EXPOSE 8080
+
+# 健康检查
+HEALTHCHECK --interval=30s --timeout=3s --start-period=60s --retries=3 \
+  CMD wget --quiet --tries=1 --spider http://localhost:8080/api/actuator/health || exit 1
+
+# 运行应用
+ENTRYPOINT ["java", "-jar", "-Dspring.profiles.active=prod", "app.jar"]

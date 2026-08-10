@@ -1,0 +1,17 @@
+#
+# MCP工具管理平台 - 生产环境配置
+# @author czh
+# @since 2026-08-10
+#
+
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    root: WARN
+    com.trs: INFO
+
+server:
+  port: 8080
