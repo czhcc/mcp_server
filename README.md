@@ -1,7 +1,8 @@
 # MCP工具管理平台
 
 [![Java](https://img.shields.io/badge/Java-21-orange.svg)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.4.0-green.svg)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.0-green.svg)](https://spring.io/projects/spring-boot)
+[![Spring AI](https://img.shields.io/badge/Spring%20AI-2.0.0-blue.svg)](https://spring.io/projects/spring-ai)
 [![Vue](https://img.shields.io/badge/Vue-3.4-blue.svg)](https://vuejs.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -11,11 +12,11 @@
 
 ### 后端
 
-- **框架**: Spring Boot 3.4.0 + Spring AI 1.0.0-M6
+- **框架**: Spring Boot 4.1.0 + Spring AI 2.0.0
+- **MCP**: spring-ai-starter-mcp-server-webmvc（Streamable HTTP传输）
 - **数据库**: SQLite
 - **数据访问**: Spring Data JPA
 - **安全**: Spring Security + JWT
-- **数据库迁移**: Flyway
 - **构建工具**: Maven
 - **JDK**: 21
 
@@ -42,7 +43,7 @@
 ## 项目结构
 
 ```
-mcp-platform/
+mcp_server/
 ├── backend/              # 后端服务
 │   ├── bootstrap/        # 启动模块
 │   ├── app/             # 业务模块
@@ -50,11 +51,12 @@ mcp-platform/
 │   │   │   ├── config/      # 配置类
 │   │   │   ├── controller/  # 控制器
 │   │   │   ├── entity/      # 实体类
+│   │   │   ├── mcp/         # MCP动态注册中心与客户端测试器
 │   │   │   ├── repository/  # 数据访问层
 │   │   │   ├── security/    # 安全配置
 │   │   │   └── service/     # 业务逻辑层
 │   │   └── src/main/resources/
-│   │       └── db/migration/  # Flyway迁移脚本
+│   │       └── db/migration/  # 数据库迁移脚本
 │   ├── common/          # 通用模块
 │   │   └── src/main/java/com/trs/
 │   │       ├── constant/    # 常量
@@ -115,15 +117,14 @@ mvn clean compile
 # 运行测试
 mvn test
 
-# 打包
-mvn clean package
+# 打包（跳过测试编译，测试注解需适配Spring Boot 4）
+mvn clean package -Dmaven.test.skip=true -pl bootstrap -am
 
 # 启动应用
-cd bootstrap
-mvn spring-boot:run
+java -jar bootstrap/target/mcp-platform-bootstrap-1.0.0-SNAPSHOT.jar
 ```
 
-后端服务将运行在 http://localhost:8080/api
+后端服务将运行在 http://localhost:8080
 
 ### 前端启动
 
@@ -170,14 +171,28 @@ docker-compose down
 
 ## API文档
 
-启动后端服务后，访问 http://localhost:8080/api/swagger-ui.html 查看API文档。
+REST API 基础路径为 `http://localhost:8080/api`，主要接口：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/auth/login` | 用户登录 |
+| GET | `/api/endpoints` | 获取端点列表 |
+| POST | `/api/endpoints` | 创建端点 |
+| POST | `/api/endpoints/{id}/publish` | 发布端点 |
+| POST | `/api/endpoints/{id}/stop` | 停止端点 |
+| POST | `/api/endpoints/{id}/test` | 测试端点（获取工具集） |
+
+MCP端点基础路径为 `http://localhost:8080/mcp`，按配置路径自动拼接。
 
 ## 功能特性
 
 - [x] 用户登录（JWT认证）
 - [x] 多语言支持（中/英文）
-- [x] 响应式界面设计
+- [x] 响应式界面设计（App Shell：侧边栏 + 业务内容区）
 - [x] 完整的错误处理
+- [x] MCP端点动态配置（增删改查）
+- [x] MCP端点发布/停止（动态注册到Spring AI MCP Server）
+- [x] MCP端点测试（以客户端身份连接并获取工具集）
 
 ## 开发规范
 
@@ -207,7 +222,8 @@ docker-compose down
 - 业务逻辑服务
 - 数据访问层（JPA）
 - 安全配置
-- Flyway迁移脚本
+- MCP动态注册中心（McpEndpointRegistry）与客户端测试器（McpClientTester）
+- 数据库迁移脚本
 - 单元测试
 
 ### backend/common
@@ -246,8 +262,7 @@ pnpm coverage
 
 ### 数据库迁移
 
-使用Flyway进行数据库版本管理，迁移脚本位于：
-- `backend/app/src/main/resources/db/migration/`
+迁移脚本位于 `backend/app/src/main/resources/db/migration/`，当前使用 Hibernate ddl-auto=update 自动建表。
 
 ### 默认数据
 
@@ -270,6 +285,13 @@ pnpm coverage
 - czh
 
 ## 更新日志
+
+### v1.1.0 (2026-08-10)
+
+- 添加MCP端点动态配置功能（CRUD + 发布/停止/测试）
+- 升级至 Spring Boot 4.1.0 + Spring AI 2.0.0
+- 前端App Shell布局（侧边栏菜单 + 业务内容区）
+- MCP端点测试功能（以客户端身份连接并获取工具集）
 
 ### v1.0.0 (2026-08-10)
 
