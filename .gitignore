@@ -1,0 +1,34 @@
+# Java/Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# Node.js
+node_modules/
+dist/
+.npm
+.eslintcache
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Database
+data/
+*.db
+
+# Logs
+*.log
+
+# Environment
+.env
+.env.local

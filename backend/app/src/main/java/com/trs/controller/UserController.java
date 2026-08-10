@@ -19,7 +19,7 @@ import java.util.Map;
  * @since 2026-08-10
  */
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/api/users")
 @RequiredArgsConstructor
 @Slf4j
 public class UserController {

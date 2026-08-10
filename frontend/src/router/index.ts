@@ -2,6 +2,9 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import Login from '@/pages/Login.vue'
 import Main from '@/pages/Main.vue'
+import Dashboard from '@/pages/Dashboard.vue'
+import EndpointList from '@/pages/endpoints/EndpointList.vue'
+import EndpointForm from '@/pages/endpoints/EndpointForm.vue'
 
 const routes = [
   {
@@ -12,9 +15,30 @@ const routes = [
   },
   {
     path: '/',
-    name: 'Main',
     component: Main,
     meta: { requiresAuth: true },
+    children: [
+      {
+        path: '',
+        name: 'Dashboard',
+        component: Dashboard,
+      },
+      {
+        path: 'endpoints',
+        name: 'EndpointList',
+        component: EndpointList,
+      },
+      {
+        path: 'endpoints/create',
+        name: 'EndpointCreate',
+        component: EndpointForm,
+      },
+      {
+        path: 'endpoints/:id/edit',
+        name: 'EndpointEdit',
+        component: EndpointForm,
+      },
+    ],
   },
   {
     path: '/:pathMatch(.*)*',
@@ -29,7 +53,7 @@ const router = createRouter({
 
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore()
-  
+
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     next('/login')
   } else if (to.meta.public && authStore.isAuthenticated) {

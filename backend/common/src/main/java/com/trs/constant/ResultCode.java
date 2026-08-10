@@ -19,7 +19,11 @@ public enum ResultCode {
     INTERNAL_ERROR(500, "服务器内部错误"),
     USER_NOT_FOUND(1001, "用户不存在"),
     PASSWORD_ERROR(1002, "密码错误"),
-    TOKEN_EXPIRED(1003, "令牌已过期");
+    TOKEN_EXPIRED(1003, "令牌已过期"),
+    ENDPOINT_NOT_FOUND(2001, "端点不存在"),
+    ENDPOINT_ALREADY_PUBLISHED(2002, "端点已发布"),
+    ENDPOINT_NOT_PUBLISHED(2003, "端点未发布"),
+    ENDPOINT_PATH_CONFLICT(2004, "端点路径冲突");
 
     private final int code;
     private final String message;

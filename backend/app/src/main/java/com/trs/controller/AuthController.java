@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.*;
  * @since 2026-08-10
  */
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/api/auth")
 @RequiredArgsConstructor
 @Slf4j
 public class AuthController {

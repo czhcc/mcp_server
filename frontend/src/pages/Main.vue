@@ -1,73 +1,111 @@
 <template>
-  <div class="min-h-screen bg-gray-50">
-    <!-- 顶部导航栏 -->
-    <header class="bg-white shadow-sm border-b border-gray-200">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center h-16">
-          <div class="flex items-center">
-            <h1 class="text-xl font-semibold text-gray-900">
-              {{ $t('main.title') }}
-            </h1>
-          </div>
-          <div class="flex items-center space-x-4">
-            <!-- 语言切换 -->
-            <button
-              @click="toggleLocale"
-              class="text-sm text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md hover:bg-gray-100"
-            >
-              {{ currentLocale === 'zh' ? 'EN' : '中文' }}
-            </button>
-            
-            <!-- 用户信息和登出 -->
-            <div class="flex items-center space-x-3">
-              <span class="text-sm text-gray-600">
-                {{ authStore.username }}
-              </span>
-              <button
-                @click="handleLogout"
-                class="btn-secondary text-sm"
-              >
-                {{ $t('main.logout') }}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <!-- 主内容区 -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div class="card">
-        <div class="text-center py-12">
-          <h2 class="text-2xl font-semibold text-gray-900 mb-4">
-            {{ $t('main.welcome') }}
-          </h2>
-          <p class="text-gray-600 mb-8">
-            {{ $t('main.description') }}
+  <div class="min-h-screen bg-gray-50 flex">
+    <!-- 侧边栏 -->
+    <aside
+      class="bg-white border-r border-gray-200 transition-all duration-200 flex flex-col z-20"
+      :class="collapsed ? 'w-16' : 'w-60'"
+    >
+      <!-- 菜单区域 -->
+      <nav class="flex-1 py-4 px-2">
+        <div v-if="!collapsed" class="px-3 py-2 mb-2">
+          <p class="text-xs font-medium text-gray-400 uppercase tracking-wide">
+            {{ $t('main.menu') }}
           </p>
-          <div class="inline-flex items-center px-4 py-2 bg-primary-50 text-primary-700 rounded-lg">
-            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-            </svg>
-            {{ $t('main.emptyState') }}
-          </div>
         </div>
+
+        <router-link
+          v-for="item in menuItems"
+          :key="item.path"
+          :to="item.path"
+          class="flex items-center gap-3 h-10 px-3 rounded-md transition-colors duration-150 mb-1"
+          :class="isActive(item.path)
+            ? 'bg-primary-600 text-white'
+            : 'text-gray-600 hover:bg-gray-100'"
+        >
+          <span class="w-5 h-5 flex-shrink-0" v-html="item.icon"></span>
+          <span v-if="!collapsed" class="text-sm">{{ $t(item.label) }}</span>
+        </router-link>
+      </nav>
+
+      <!-- 折叠按钮 -->
+      <div class="border-t border-gray-200 p-2">
+        <button
+          @click="toggleSidebar"
+          class="flex items-center justify-center w-full h-9 rounded-md text-gray-500 hover:bg-gray-100 transition-colors"
+        >
+          <svg class="w-5 h-5 transition-transform duration-200" :class="collapsed ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
+          </svg>
+        </button>
       </div>
-    </main>
+    </aside>
+
+    <!-- 右侧区域 -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- 顶部导航栏 -->
+      <header class="bg-white border-b border-gray-200 h-14 flex items-center justify-between px-6 sticky top-0 z-30">
+        <h1 class="text-lg font-semibold text-gray-900">
+          {{ $t('main.title') }}
+        </h1>
+        <div class="flex items-center gap-3">
+          <button
+            @click="toggleLocale"
+            class="text-sm text-gray-600 hover:text-gray-900 px-3 py-2 rounded-md hover:bg-gray-100 transition-colors"
+          >
+            {{ currentLocale === 'zh' ? 'EN' : '中文' }}
+          </button>
+          <span class="text-sm text-gray-600">{{ authStore.username }}</span>
+          <button @click="handleLogout" class="btn-secondary text-sm">
+            {{ $t('main.logout') }}
+          </button>
+        </div>
+      </header>
+
+      <!-- 主内容区 -->
+      <main class="flex-1 p-6 overflow-auto">
+        <router-view />
+      </main>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
+const route = useRoute()
 const i18n = useI18n()
 const authStore = useAuthStore()
 
+const collapsed = ref(false)
+
+const menuItems = [
+  {
+    path: '/',
+    label: 'main.dashboard',
+    icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>',
+  },
+  {
+    path: '/endpoints',
+    label: 'main.endpoints',
+    icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>',
+  },
+]
+
 const currentLocale = computed(() => i18n.locale.value)
+
+const isActive = (path: string) => {
+  if (path === '/') return route.path === '/'
+  return route.path.startsWith(path)
+}
+
+const toggleSidebar = () => {
+  collapsed.value = !collapsed.value
+  localStorage.setItem('app:sidebar-collapsed', String(collapsed.value))
+}
 
 const toggleLocale = () => {
   const newLocale = i18n.locale.value === 'zh' ? 'en' : 'zh'
@@ -79,4 +117,9 @@ const handleLogout = () => {
   authStore.logout()
   router.push('/login')
 }
+
+onMounted(() => {
+  const saved = localStorage.getItem('app:sidebar-collapsed')
+  if (saved) collapsed.value = saved === 'true'
+})
 </script>
