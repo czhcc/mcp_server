@@ -5,6 +5,7 @@ import Main from '@/pages/Main.vue'
 import Dashboard from '@/pages/Dashboard.vue'
 import EndpointList from '@/pages/endpoints/EndpointList.vue'
 import EndpointForm from '@/pages/endpoints/EndpointForm.vue'
+import ToolConfig from '@/pages/tools/ToolConfig.vue'
 
 const routes = [
   {
@@ -37,6 +38,11 @@ const routes = [
         path: 'endpoints/:id/edit',
         name: 'EndpointEdit',
         component: EndpointForm,
+      },
+      {
+        path: 'tools',
+        name: 'ToolConfig',
+        component: ToolConfig,
       },
     ],
   },
