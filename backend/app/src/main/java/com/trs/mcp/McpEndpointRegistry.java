@@ -1,8 +1,12 @@
 package com.trs.mcp;
 
+import com.trs.entity.Tool;
+import com.trs.entity.ToolParam;
+import com.trs.entity.ToolVersion;
 import io.modelcontextprotocol.server.McpServer;
 import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.server.McpSyncServer;
+import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpSchema;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.mcp.server.webmvc.transport.WebMvcStreamableServerTransportProvider;
@@ -11,18 +15,14 @@ import org.springframework.web.servlet.function.HandlerFunction;
 import org.springframework.web.servlet.function.RouterFunction;
 import org.springframework.web.servlet.function.ServerResponse;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * MCP端点动态注册中心
  * <p>
  * 管理运行时动态发布/停止的MCP服务端点。每个发布的端点对应一个独立的
- * {@link McpSyncServer} 和 {@link WebMvcStreamableServerTransportProvider}，
- * 通过 {@link #getDelegatingRouterFunction()} 暴露统一的委托路由。
+ * {@link McpSyncServer}，可注册多个工具（每个工具绑定一个 Groovy 脚本版本）。
  *
  * @author czh
  * @since 2026-08-10
@@ -32,15 +32,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public class McpEndpointRegistry {
 
     private final Map<String, ServerEntry> activeServers = new ConcurrentHashMap<>();
+    private final GroovyToolExecutor groovyToolExecutor;
 
-    /**
-     * 发布端点：创建并启动MCP服务
-     *
-     * @param path        端点路径，例如 /mcp/search
-     * @param name        端点名称
-     * @param description 端点描述
-     */
-    public synchronized void publish(String path, String name, String description) {
+    public McpEndpointRegistry(GroovyToolExecutor groovyToolExecutor) {
+        this.groovyToolExecutor = groovyToolExecutor;
+    }
+
+    public synchronized void publish(String path, String name, String description,
+                                     List<Tool> tools, Map<Long, ToolVersion> publishedVersions,
+                                     Map<Long, List<ToolParam>> paramsByVersion) {
         if (activeServers.containsKey(path)) {
             log.warn("Endpoint already published: {}", path);
             return;
@@ -50,20 +50,16 @@ public class McpEndpointRegistry {
                 .mcpEndpoint(path)
                 .build();
 
-        McpSchema.Tool tool = McpSchema.Tool.builder()
-                .name(normalizeToolName(path))
-                .description(description != null && !description.isBlank() ? description : name)
-                .inputSchema(Map.of("type", "object", "properties", Map.of()))
-                .build();
-
-        McpServerFeatures.SyncToolSpecification toolSpec = new McpServerFeatures.SyncToolSpecification(
-                tool,
-                (exchange, request) -> {
-                    String resultText = name + ": " + (description != null ? description : "");
-                    return McpSchema.CallToolResult
-                            .builder(List.of(new McpSchema.TextContent(resultText)))
-                            .build();
-                });
+        List<McpServerFeatures.SyncToolSpecification> toolSpecs = new ArrayList<>();
+        for (Tool tool : tools) {
+            ToolVersion version = publishedVersions.get(tool.getPublishedVersionId());
+            if (version == null) {
+                log.warn("Skip tool {} - no published version", tool.getName());
+                continue;
+            }
+            List<ToolParam> params = paramsByVersion.getOrDefault(version.getId(), List.of());
+            toolSpecs.add(buildToolSpec(tool, version, params));
+        }
 
         McpSyncServer server = McpServer.sync(transport)
                 .serverInfo(name, "1.0.0")
@@ -71,18 +67,99 @@ public class McpEndpointRegistry {
                         .tools(true)
                         .logging()
                         .build())
-                .tools(List.of(toolSpec))
+                .tools(toolSpecs)
                 .build();
 
         activeServers.put(path, new ServerEntry(path, server, transport));
-        log.info("MCP endpoint published: {}", path);
+        log.info("MCP endpoint published: {} with {} tools", path, toolSpecs.size());
+    }
+
+    private McpServerFeatures.SyncToolSpecification buildToolSpec(Tool tool, ToolVersion version,
+                                                                   List<ToolParam> params) {
+        Map<String, Object> properties = new LinkedHashMap<>();
+        List<String> requiredParams = new ArrayList<>();
+
+        for (ToolParam param : params) {
+            Map<String, Object> propDef = new LinkedHashMap<>();
+            propDef.put("type", param.getDataType());
+            if (param.getDescription() != null && !param.getDescription().isBlank()) {
+                propDef.put("description", param.getDescription());
+            }
+            properties.put(param.getName(), propDef);
+            if (Boolean.TRUE.equals(param.getRequired())) {
+                requiredParams.add(param.getName());
+            }
+        }
+
+        Map<String, Object> inputSchema = new LinkedHashMap<>();
+        inputSchema.put("type", "object");
+        inputSchema.put("properties", properties);
+        if (!requiredParams.isEmpty()) {
+            inputSchema.put("required", requiredParams);
+        }
+
+        McpSchema.Tool mcpTool = McpSchema.Tool.builder()
+                .name(tool.getName())
+                .description(tool.getDescription())
+                .inputSchema(inputSchema)
+                .build();
+
+        return new McpServerFeatures.SyncToolSpecification(
+                mcpTool,
+                (exchange, request) -> {
+                    Map<String, Object> mate = extractMate(exchange, request);
+                    ScriptResult scriptResult = groovyToolExecutor.execute(
+                            version, params, request.arguments(), mate);
+
+                    String textContent = formatTextOutput(scriptResult);
+                    boolean isError = !scriptResult.isSuccess();
+
+                    Map<String, Object> structured = new LinkedHashMap<>();
+                    structured.put("code", scriptResult.getCode());
+                    structured.put("message", scriptResult.getMessage());
+                    structured.put("data", scriptResult.getData());
+                    structured.put("warnings", scriptResult.getWarnings() != null
+                            ? scriptResult.getWarnings() : List.of());
+
+                    return McpSchema.CallToolResult.builder()
+                            .addTextContent(textContent)
+                            .structuredContent(structured)
+                            .isError(isError)
+                            .build();
+                }
+        );
     }
 
     /**
-     * 停止端点：关闭并移除MCP服务
-     *
-     * @param path 端点路径
+     * 从 MCP 请求中提取 _meta 元数据作为 _mate 上下文
      */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> extractMate(McpSyncServerExchange exchange, McpSchema.CallToolRequest request) {
+        Map<String, Object> mate = new HashMap<>();
+        if (exchange != null) {
+            mate.put("exchange", exchange);
+        }
+        if (request != null && request.arguments() != null) {
+            Object meta = request.arguments().get("_meta");
+            if (meta instanceof Map) {
+                mate.putAll((Map<String, Object>) meta);
+            }
+        }
+        return mate;
+    }
+
+    private String formatTextOutput(ScriptResult result) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(result.getMessage());
+        if (result.getData() != null) {
+            sb.append("\n").append(result.getData().toString());
+        }
+        if (result.getWarnings() != null && !result.getWarnings().isEmpty()) {
+            sb.append("\nWarnings: ").append(String.join(", ", result.getWarnings()));
+        }
+        return sb.toString();
+    }
+
     public synchronized void stop(String path) {
         ServerEntry entry = activeServers.remove(path);
         if (entry != null) {
@@ -95,30 +172,14 @@ public class McpEndpointRegistry {
         }
     }
 
-    /**
-     * 检查端点是否已发布
-     *
-     * @param path 端点路径
-     * @return 是否已发布
-     */
     public boolean isPublished(String path) {
         return activeServers.containsKey(path);
     }
 
-    /**
-     * 获取所有已发布端点的路径
-     *
-     * @return 路径列表
-     */
     public List<String> getPublishedPaths() {
         return new ArrayList<>(activeServers.keySet());
     }
 
-    /**
-     * 创建委托路由函数，将请求动态分发到当前已发布的MCP服务
-     *
-     * @return 委托RouterFunction
-     */
     public RouterFunction<ServerResponse> getDelegatingRouterFunction() {
         return request -> {
             String requestPath = request.path();
@@ -141,11 +202,7 @@ public class McpEndpointRegistry {
         return requestPath.equals(endpointPath) || requestPath.startsWith(endpointPath + "/");
     }
 
-    private String normalizeToolName(String path) {
-        String cleaned = path.replaceAll("[^a-zA-Z0-9]", "_").replaceAll("^_+|_+$", "");
-        return cleaned.isEmpty() ? "default_tool" : cleaned;
-    }
-
-    private record ServerEntry(String path, McpSyncServer server, WebMvcStreamableServerTransportProvider transport) {
+    private record ServerEntry(String path, McpSyncServer server,
+                               WebMvcStreamableServerTransportProvider transport) {
     }
 }

@@ -3,10 +3,17 @@ package com.trs.service.impl;
 import com.trs.constant.ResultCode;
 import com.trs.entity.Endpoint;
 import com.trs.entity.EndpointStatus;
+import com.trs.entity.Tool;
+import com.trs.entity.ToolParam;
+import com.trs.entity.ToolStatus;
+import com.trs.entity.ToolVersion;
 import com.trs.exception.BusinessException;
 import com.trs.mcp.McpClientTester;
 import com.trs.mcp.McpEndpointRegistry;
 import com.trs.repository.EndpointRepository;
+import com.trs.repository.ToolParamRepository;
+import com.trs.repository.ToolRepository;
+import com.trs.repository.ToolVersionRepository;
 import com.trs.service.EndpointService;
 import com.trs.service.dto.EndpointTestResult;
 import lombok.RequiredArgsConstructor;
@@ -14,8 +21,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * 端点服务实现类
@@ -36,6 +46,9 @@ public class EndpointServiceImpl implements EndpointService {
     private final EndpointRepository endpointRepository;
     private final McpEndpointRegistry mcpEndpointRegistry;
     private final McpClientTester mcpClientTester;
+    private final ToolRepository toolRepository;
+    private final ToolVersionRepository toolVersionRepository;
+    private final ToolParamRepository toolParamRepository;
 
     private String toMcpPath(String configuredPath) {
         return MCP_PREFIX + configuredPath;
@@ -118,11 +131,34 @@ public class EndpointServiceImpl implements EndpointService {
             throw new BusinessException(ResultCode.ENDPOINT_ALREADY_PUBLISHED);
         }
 
-        mcpEndpointRegistry.publish(toMcpPath(existing.getPath()), existing.getName(), existing.getDescription());
+        List<Tool> publishedTools = toolRepository.findByEndpointIdAndStatus(id, ToolStatus.PUBLISHED);
+
+        Map<Long, ToolVersion> publishedVersions = new HashMap<>();
+        Map<Long, List<ToolParam>> paramsByVersion = new HashMap<>();
+
+        for (Tool tool : publishedTools) {
+            if (tool.getPublishedVersionId() == null) continue;
+            toolVersionRepository.findById(tool.getPublishedVersionId())
+                    .ifPresent(version -> {
+                        publishedVersions.put(version.getId(), version);
+                        paramsByVersion.put(version.getId(),
+                                toolParamRepository.findByVersionIdOrderBySortOrderAsc(version.getId()));
+                    });
+        }
+
+        mcpEndpointRegistry.publish(
+                toMcpPath(existing.getPath()),
+                existing.getName(),
+                existing.getDescription(),
+                publishedTools,
+                publishedVersions,
+                paramsByVersion);
+
         existing.setStatus(EndpointStatus.PUBLISHED);
 
         Endpoint saved = endpointRepository.save(existing);
-        log.info("Endpoint published: id={}, path={}", saved.getId(), saved.getPath());
+        log.info("Endpoint published: id={}, path={}, tools={}",
+                saved.getId(), saved.getPath(), publishedTools.size());
         return saved;
     }
 
