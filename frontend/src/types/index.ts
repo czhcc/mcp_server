@@ -51,3 +51,55 @@ export interface EndpointTestResult {
   errorMessage?: string
   tools: McpToolInfo[]
 }
+
+export type ToolStatus = 'DRAFT' | 'PUBLISHED' | 'UPDATED'
+
+export type ToolParamType = 'string' | 'number' | 'boolean' | 'object' | 'array'
+
+export interface ToolParam {
+  id?: number
+  name: string
+  description?: string
+  dataType: ToolParamType
+  required: boolean
+  sortOrder: number
+}
+
+export interface ToolVersionInfo {
+  id: number
+  versionNumber: number
+  scriptContent: string
+  createdAt: string
+  params: ToolParam[]
+}
+
+export interface Tool {
+  id: number
+  endpointId: number
+  name: string
+  description: string
+  status: ToolStatus
+  publishedVersionId?: number | null
+  createdAt?: string
+  updatedAt?: string
+  versions: ToolVersionInfo[]
+  latestVersion?: ToolVersionInfo
+}
+
+export interface ToolRequest {
+  name: string
+  description: string
+  scriptContent: string
+  params: ToolParam[]
+}
+
+export interface ToolTestResult {
+  success: boolean
+  code?: string
+  message?: string
+  data?: unknown
+  warnings?: string[]
+  stdout?: string
+  errorMessage?: string
+  executedScript?: string
+}
