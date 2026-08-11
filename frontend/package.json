@@ -19,7 +19,9 @@
     "pinia": "^2.1.7",
     "axios": "^1.6.8",
     "vue-i18n": "^9.10.2",
-    "@headlessui/vue": "^1.7.19"
+    "@headlessui/vue": "^1.7.19",
+    "monaco-editor": "^0.50.0",
+    "@guolao/vue-monaco-editor": "^1.5.4"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.4",
