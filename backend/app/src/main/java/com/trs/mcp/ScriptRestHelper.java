@@ -39,24 +39,25 @@ import java.util.Map;
 @Slf4j
 public class ScriptRestHelper {
 
-    /** 网络异常时返回的占位状态码。 */
     public static final int ERROR_STATUS = -1;
 
-    /** 默认 Content-Type。 */
     private static final String DEFAULT_CONTENT_TYPE = "application/json";
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /** 复用的 HttpClient 单例(连接超时 10s)。 */
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(10))
             .build();
 
-    /** 读取超时(秒)。 */
     private static final long REQUEST_TIMEOUT_SECONDS = 30;
 
-    /** JSON 解析器(Groovy 提供,保留与脚本风格一致的 Map/List 返回)。 */
     private static final JsonSlurper JSON_SLURPER = new JsonSlurper();
+
+    private String authToken;
+
+    public void setAuthToken(String authToken) {
+        this.authToken = authToken;
+    }
 
     /**
      * 调用 REST 接口(GET,无请求体)。
@@ -107,8 +108,12 @@ public class ScriptRestHelper {
                     .uri(URI.create(url))
                     .timeout(Duration.ofSeconds(REQUEST_TIMEOUT_SECONDS));
 
-            // 默认 Content-Type,若调用方显式传入则由调用方覆盖
             builder.header("Content-Type", DEFAULT_CONTENT_TYPE);
+
+            if (authToken != null && !authToken.isBlank()) {
+                builder.header("Authorization", "Bearer " + authToken);
+            }
+
             if (headers != null) {
                 headers.forEach((k, v) -> {
                     if (k != null && v != null) {

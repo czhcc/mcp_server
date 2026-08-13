@@ -122,7 +122,14 @@ public class GroovyToolExecutor {
                 "FAIL", ScriptResult.CODE_FAIL
         ));
 
-        binding.setVariable("rest", new MethodClosure(new ScriptRestHelper(), "call"));
+        ScriptRestHelper restHelper = new ScriptRestHelper();
+        if (mate != null) {
+            Object token = mate.get("auth_token");
+            if (token != null) {
+                restHelper.setAuthToken(token.toString());
+            }
+        }
+        binding.setVariable("rest", new MethodClosure(restHelper, "call"));
 
         return binding;
     }
