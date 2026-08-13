@@ -138,3 +138,34 @@ export interface ToolCallLogQuery {
   page: number
   size: number
 }
+
+export interface ApiKeyEndpointInfo {
+  id: number
+  name: string
+  path: string
+}
+
+export interface ApiKey {
+  id: number
+  name: string
+  description?: string
+  apiKey: string
+  enabled: boolean
+  expiresAt?: string | null
+  createdAt?: string
+  updatedAt?: string
+  endpoints: ApiKeyEndpointInfo[]
+}
+
+export interface ApiKeyCreateRequest {
+  name: string
+  description?: string
+  endpointIds: number[]
+}
+
+export interface ApiKeyUpdateRequest {
+  name?: string
+  description?: string
+  enabled?: boolean
+  expiresAt?: string | null
+}

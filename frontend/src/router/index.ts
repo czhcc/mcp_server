@@ -7,6 +7,7 @@ import EndpointList from '@/pages/endpoints/EndpointList.vue'
 import EndpointForm from '@/pages/endpoints/EndpointForm.vue'
 import ToolConfig from '@/pages/tools/ToolConfig.vue'
 import ToolCallLogs from '@/pages/logs/ToolCallLogs.vue'
+import ApiKeyManagement from '@/pages/apikeys/ApiKeyManagement.vue'
 
 const routes = [
   {
@@ -49,6 +50,11 @@ const routes = [
         path: 'logs',
         name: 'ToolCallLogs',
         component: ToolCallLogs,
+      },
+      {
+        path: 'api-keys',
+        name: 'ApiKeyManagement',
+        component: ApiKeyManagement,
       },
     ],
   },
