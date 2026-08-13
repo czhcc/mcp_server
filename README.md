@@ -284,6 +284,136 @@ print(response.text)
 - Key 过期或被禁用后，所有关联的 Endpoint 都无法访问
 - 请求未授权的 Endpoint 会返回 401 错误
 
+## 统一认证透传
+
+当对话系统（MCP客户端）和MCP工具中通过REST调用的业务系统使用统一认证时，MCP平台支持将认证令牌从客户端透传到业务系统，实现完整的认证链路。
+
+### 工作原理
+
+```
+对话系统(MCP客户端)          MCP平台                     业务系统
+       │                       │                           │
+       │ tools/call            │                           │
+       │ _meta.auth_token ────>│                           │
+       │                       │ 提取 auth_token            │
+       │                       │ 注入到 _mate 变量           │
+       │                       │                           │
+       │                       │ 脚本执行 rest() 调用        │
+       │                       │ Authorization: Bearer xxx │
+       │                       │ ──────────────────────────>│
+       │                       │                           │ 验证令牌
+       │                       │ <─── 返回业务结果 ─────────│
+       │ <── 返回工具结果 ──────│                           │
+```
+
+整个过程由MCP平台自动处理，脚本开发者无需手动管理认证头。
+
+### 客户端使用方式
+
+MCP客户端在 `tools/call` 请求的 `_meta` 字段中携带认证令牌：
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "rygx_search",
+    "arguments": { "zjhm": "123456", "gxlx": "xygx" },
+    "_meta": {
+      "auth_token": "your-jwt-token-here"
+    }
+  }
+}
+```
+
+MCP平台会自动将 `auth_token` 的值作为 `Authorization: Bearer <token>` 头注入到脚本中所有 `rest()` 调用。
+
+### curl 示例
+
+```bash
+curl -X POST http://localhost:8080/mcp/search \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "X-API-Key: mcp-xxxxxx" \
+  -H "Mcp-Session-Id: <session-id>" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+      "name": "rygx_search",
+      "arguments": { "zjhm": "123456", "gxlx": "xygx" },
+      "_meta": {
+        "auth_token": "your-jwt-token-here"
+      }
+    }
+  }'
+```
+
+### Python 示例
+
+```python
+import httpx
+
+headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json, text/event-stream",
+    "X-API-Key": "mcp-xxxxxx",
+    "Mcp-Session-Id": "<session-id>"
+}
+
+payload = {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+        "name": "rygx_search",
+        "arguments": { "zjhm": "123456", "gxlx": "xygx" },
+        "_meta": {
+            "auth_token": "your-jwt-token-here"
+        }
+    }
+}
+
+response = httpx.post(
+    "http://localhost:8080/mcp/search",
+    headers=headers,
+    json=payload
+)
+```
+
+### Groovy脚本中的使用
+
+脚本开发者可以通过 `_mate` 变量访问完整的 `_meta` 内容，也可以直接调用 `rest()` 方法（认证令牌会自动注入）：
+
+```groovy
+// 访问完整的 _meta 内容
+println _mate
+
+// 访问 auth_token
+def token = _mate["auth_token"]
+
+// rest() 调用会自动携带 Authorization: Bearer <auth_token> 头
+def result = rest("GET", "http://business-system/api/data")
+
+// 也支持 POST、自定义请求体
+def result = rest("POST", "http://business-system/api/search", [keyword: "test"])
+```
+
+### 认证令牌注入规则
+
+| 场景 | 行为 |
+|------|------|
+| `_meta` 中包含 `auth_token` | 自动注入 `Authorization: Bearer <token>` 到所有 `rest()` 调用 |
+| `_meta` 中包含其他自定义字段 | 通过 `_mate` 变量供脚本访问，不注入到 REST 头 |
+| `_meta` 中不包含 `auth_token` | `rest()` 调用不携带 `Authorization` 头 |
+| 脚本中 `rest()` 显式传入 `Authorization` 头 | 显式传入的值会覆盖自动注入的值 |
+
+### 日志记录
+
+调用日志会完整记录 `_meta` 的内容（`auth_token` 值会被保留），可在"日志查看"页面的详情弹窗中查看 `_meta 元数据` 区块。
+
 ## 功能特性
 
 - [x] 用户登录（JWT认证）
@@ -297,6 +427,8 @@ print(response.text)
 - [x] 工具版本查看与指定版本删除（发布版本受保护）
 - [x] 工具调用日志（记录参数、结果、耗时，支持多条件过滤查询）
 - [x] API Key访问控制（一Key对多Endpoint，启用/禁用、过期时间管理）
+- [x] 统一认证透传（通过 MCP `_meta` 传递认证令牌，自动注入到REST调用）
+- [x] Groovy脚本支持 `rest()` 调用外部REST API（自动携带认证令牌）
 
 ## 开发规范
 
