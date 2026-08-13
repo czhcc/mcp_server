@@ -3,6 +3,7 @@ package com.trs.mcp;
 import com.trs.entity.Tool;
 import com.trs.entity.ToolParam;
 import com.trs.entity.ToolVersion;
+import com.trs.service.ToolCallLogService;
 import io.modelcontextprotocol.server.McpServer;
 import io.modelcontextprotocol.server.McpServerFeatures;
 import io.modelcontextprotocol.server.McpSyncServer;
@@ -33,17 +34,20 @@ public class McpEndpointRegistry {
 
     private final Map<String, ServerEntry> activeServers = new ConcurrentHashMap<>();
     private final GroovyToolExecutor groovyToolExecutor;
+    private final ToolCallLogService toolCallLogService;
 
-    public McpEndpointRegistry(GroovyToolExecutor groovyToolExecutor) {
+    public McpEndpointRegistry(GroovyToolExecutor groovyToolExecutor,
+                               ToolCallLogService toolCallLogService) {
         this.groovyToolExecutor = groovyToolExecutor;
+        this.toolCallLogService = toolCallLogService;
     }
 
-    public synchronized void publish(String path, String name, String description,
-                                     List<Tool> tools, Map<Long, ToolVersion> publishedVersions,
-                                     Map<Long, List<ToolParam>> paramsByVersion) {
+    public synchronized void publish(Long endpointId, String path, String name, String description,
+                                      List<Tool> tools, Map<Long, ToolVersion> publishedVersions,
+                                      Map<Long, List<ToolParam>> paramsByVersion) {
         if (activeServers.containsKey(path)) {
-            log.warn("Endpoint already published: {}", path);
-            return;
+            log.info("Endpoint already published, re-registering: {}", path);
+            stop(path);
         }
 
         WebMvcStreamableServerTransportProvider transport = WebMvcStreamableServerTransportProvider.builder()
@@ -58,7 +62,7 @@ public class McpEndpointRegistry {
                 continue;
             }
             List<ToolParam> params = paramsByVersion.getOrDefault(version.getId(), List.of());
-            toolSpecs.add(buildToolSpec(tool, version, params));
+            toolSpecs.add(buildToolSpec(endpointId, name, path, tool, version, params));
         }
 
         McpSyncServer server = McpServer.sync(transport)
@@ -74,7 +78,9 @@ public class McpEndpointRegistry {
         log.info("MCP endpoint published: {} with {} tools", path, toolSpecs.size());
     }
 
-    private McpServerFeatures.SyncToolSpecification buildToolSpec(Tool tool, ToolVersion version,
+    private McpServerFeatures.SyncToolSpecification buildToolSpec(Long endpointId, String endpointName,
+                                                                   String endpointPath,
+                                                                   Tool tool, ToolVersion version,
                                                                    List<ToolParam> params) {
         Map<String, Object> properties = new LinkedHashMap<>();
         List<String> requiredParams = new ArrayList<>();
@@ -108,8 +114,10 @@ public class McpEndpointRegistry {
                 mcpTool,
                 (exchange, request) -> {
                     Map<String, Object> mate = extractMate(exchange, request);
+                    long startTime = System.currentTimeMillis();
                     ScriptResult scriptResult = groovyToolExecutor.execute(
                             version, params, request.arguments(), mate);
+                    long durationMs = System.currentTimeMillis() - startTime;
 
                     String textContent = formatTextOutput(scriptResult);
                     boolean isError = !scriptResult.isSuccess();
@@ -120,6 +128,11 @@ public class McpEndpointRegistry {
                     structured.put("data", scriptResult.getData());
                     structured.put("warnings", scriptResult.getWarnings() != null
                             ? scriptResult.getWarnings() : List.of());
+
+                    toolCallLogService.recordCall(
+                            endpointId, endpointName, endpointPath,
+                            tool.getId(), tool.getName(),
+                            request.arguments(), scriptResult, durationMs, null);
 
                     return McpSchema.CallToolResult.builder()
                             .addTextContent(textContent)

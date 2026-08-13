@@ -127,10 +127,6 @@ public class EndpointServiceImpl implements EndpointService {
         Endpoint existing = endpointRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ResultCode.ENDPOINT_NOT_FOUND));
 
-        if (existing.getStatus() == EndpointStatus.PUBLISHED) {
-            throw new BusinessException(ResultCode.ENDPOINT_ALREADY_PUBLISHED);
-        }
-
         List<Tool> publishedTools = toolRepository.findByEndpointIdAndStatus(id, ToolStatus.PUBLISHED);
 
         Map<Long, ToolVersion> publishedVersions = new HashMap<>();
@@ -147,6 +143,7 @@ public class EndpointServiceImpl implements EndpointService {
         }
 
         mcpEndpointRegistry.publish(
+                id,
                 toMcpPath(existing.getPath()),
                 existing.getName(),
                 existing.getDescription(),
