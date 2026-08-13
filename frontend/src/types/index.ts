@@ -112,6 +112,7 @@ export interface ToolCallLog {
   toolId?: number
   toolName: string
   inputArguments?: string
+  metaContent?: string
   resultCode?: string
   resultMessage?: string
   resultData?: string

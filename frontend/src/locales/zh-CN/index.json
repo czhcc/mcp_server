@@ -145,6 +145,7 @@
     "duration": "耗时",
     "status": "状态",
     "arguments": "传入参数",
+    "metaContent": "_meta 元数据",
     "result": "返回结果",
     "errorMessage": "错误信息",
     "loading": "加载中...",

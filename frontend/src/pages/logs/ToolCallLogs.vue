@@ -175,6 +175,11 @@
               <pre class="p-3 bg-gray-50 rounded-lg text-sm overflow-auto max-h-48 font-mono">{{ formatJsonStr(detailLog.inputArguments) }}</pre>
             </div>
 
+            <div v-if="detailLog.metaContent">
+              <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('log.metaContent') }}</label>
+              <pre class="p-3 bg-blue-50 rounded-lg text-sm overflow-auto max-h-48 font-mono">{{ formatJsonStr(detailLog.metaContent) }}</pre>
+            </div>
+
             <div v-if="detailLog.errorMessage">
               <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('log.errorMessage') }}</label>
               <pre class="p-3 bg-red-50 rounded-lg text-sm overflow-auto max-h-48 font-mono text-red-700">{{ detailLog.errorMessage }}</pre>

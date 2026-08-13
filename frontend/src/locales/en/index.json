@@ -145,6 +145,7 @@
     "duration": "Duration",
     "status": "Status",
     "arguments": "Arguments",
+    "metaContent": "_meta Metadata",
     "result": "Result",
     "errorMessage": "Error",
     "loading": "Loading...",
