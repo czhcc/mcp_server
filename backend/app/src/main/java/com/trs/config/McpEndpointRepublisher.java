@@ -45,8 +45,6 @@ public class McpEndpointRepublisher implements ApplicationRunner {
 
         for (Endpoint endpoint : published) {
             try {
-                endpoint.setStatus(EndpointStatus.STOPPED);
-                endpointRepository.save(endpoint);
                 endpointService.publish(endpoint.getId());
                 success++;
                 log.info("Restored endpoint: id={}, path={}", endpoint.getId(), endpoint.getPath());
@@ -54,8 +52,6 @@ public class McpEndpointRepublisher implements ApplicationRunner {
                 failed++;
                 log.error("Failed to restore endpoint id={}, path={}: {}",
                         endpoint.getId(), endpoint.getPath(), e.getMessage());
-                endpoint.setStatus(EndpointStatus.STOPPED);
-                endpointRepository.save(endpoint);
             }
         }
 
