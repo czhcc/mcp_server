@@ -17,6 +17,7 @@
     "endpoints": "Endpoint配置",
     "tools": "工具配置",
     "logs": "日志查看",
+    "apiKeys": "API Key管理",
     "logout": "退出登录"
   },
   "dashboard": {
@@ -152,5 +153,37 @@
     "detailTitle": "日志详情",
     "endpointName": "Endpoint名称",
     "endpointPath": "Endpoint路径"
+  },
+  "apiKey": {
+    "title": "API Key 管理",
+    "create": "新增API Key",
+    "edit": "编辑",
+    "name": "名称",
+    "description": "描述",
+    "keyValue": "API Key",
+    "enabled": "有效",
+    "expiresAt": "过期时间",
+    "endpoints": "关联Endpoint",
+    "status": "状态",
+    "status_active": "有效",
+    "status_disabled": "已禁用",
+    "status_expired": "已过期",
+    "actions": "操作",
+    "delete": "删除",
+    "save": "保存",
+    "cancel": "取消",
+    "close": "关闭",
+    "loading": "加载中...",
+    "empty": "暂无API Key",
+    "noExpiry": "永不过期",
+    "selectEndpoints": "选择关联的Endpoint",
+    "noEndpoints": "未关联任何Endpoint",
+    "deleteConfirm": "确认删除API Key \"{name}\"？",
+    "copySuccess": "API Key 已复制到剪贴板",
+    "copyFail": "复制失败",
+    "namePlaceholder": "请输入名称",
+    "descriptionPlaceholder": "请输入描述",
+    "createdAt": "创建时间",
+    "toggleEnabled": "启用/禁用"
   }
 }

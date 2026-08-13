@@ -17,6 +17,7 @@
     "endpoints": "Endpoints",
     "tools": "Tool Config",
     "logs": "Call Logs",
+    "apiKeys": "API Keys",
     "logout": "Logout"
   },
   "dashboard": {
@@ -152,5 +153,37 @@
     "detailTitle": "Log Details",
     "endpointName": "Endpoint Name",
     "endpointPath": "Endpoint Path"
+  },
+  "apiKey": {
+    "title": "API Key Management",
+    "create": "New API Key",
+    "edit": "Edit",
+    "name": "Name",
+    "description": "Description",
+    "keyValue": "API Key",
+    "enabled": "Enabled",
+    "expiresAt": "Expires At",
+    "endpoints": "Linked Endpoints",
+    "status": "Status",
+    "status_active": "Active",
+    "status_disabled": "Disabled",
+    "status_expired": "Expired",
+    "actions": "Actions",
+    "delete": "Delete",
+    "save": "Save",
+    "cancel": "Cancel",
+    "close": "Close",
+    "loading": "Loading...",
+    "empty": "No API Keys",
+    "noExpiry": "Never expires",
+    "selectEndpoints": "Select linked endpoints",
+    "noEndpoints": "No linked endpoints",
+    "deleteConfirm": "Delete API Key \"{name}\"?",
+    "copySuccess": "API Key copied to clipboard",
+    "copyFail": "Copy failed",
+    "namePlaceholder": "Enter name",
+    "descriptionPlaceholder": "Enter description",
+    "createdAt": "Created At",
+    "toggleEnabled": "Enable/Disable"
   }
 }
