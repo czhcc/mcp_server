@@ -30,7 +30,13 @@ public enum ResultCode {
     TOOL_PUBLISH_VERSION_REQUIRED(3004, "请选择要发布的版本"),
     SCRIPT_EXECUTION_ERROR(3005, "脚本执行错误"),
     SCRIPT_SECURITY_VIOLATION(3006, "脚本安全限制"),
-    TOOL_VERSION_CANNOT_DELETE_PUBLISHED(3007, "不能删除正在发布的版本");
+    TOOL_VERSION_CANNOT_DELETE_PUBLISHED(3007, "不能删除正在发布的版本"),
+
+    API_KEY_NOT_FOUND(4001, "API Key不存在"),
+    API_KEY_INVALID(4002, "API Key无效或已禁用"),
+    API_KEY_EXPIRED(4003, "API Key已过期"),
+    API_KEY_ACCESS_DENIED(4004, "API Key无权访问该Endpoint"),
+    API_KEY_NAME_CONFLICT(4005, "API Key名称已存在");
 
     private final int code;
     private final String message;
