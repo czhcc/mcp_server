@@ -32,4 +32,6 @@ public interface ToolService {
     ToolTestResult testVersion(Long toolId, Long versionId, Map<String, Object> arguments);
 
     ToolTestResult testLatest(Long toolId, Map<String, Object> arguments);
+
+    void deleteVersion(Long toolId, Long versionId);
 }

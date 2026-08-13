@@ -6,6 +6,7 @@ import com.trs.exception.BusinessException;
 import com.trs.mcp.GroovyToolExecutor;
 import com.trs.mcp.ScriptResult;
 import com.trs.repository.*;
+import com.trs.service.EndpointService;
 import com.trs.service.ToolService;
 import com.trs.service.dto.*;
 import lombok.RequiredArgsConstructor;
@@ -34,6 +35,7 @@ public class ToolServiceImpl implements ToolService {
     private final ToolParamRepository toolParamRepository;
     private final EndpointRepository endpointRepository;
     private final GroovyToolExecutor groovyToolExecutor;
+    private final EndpointService endpointService;
 
     @Override
     @Transactional
@@ -136,6 +138,8 @@ public class ToolServiceImpl implements ToolService {
         tool.setStatus(ToolStatus.PUBLISHED);
         tool = toolRepository.save(tool);
 
+        refreshEndpointIfPublished(tool.getEndpointId());
+
         log.info("Tool version published: toolId={}, versionId={}", toolId, versionId);
         return buildDetail(tool);
     }
@@ -150,8 +154,24 @@ public class ToolServiceImpl implements ToolService {
         tool.setStatus(ToolStatus.DRAFT);
         tool = toolRepository.save(tool);
 
+        refreshEndpointIfPublished(tool.getEndpointId());
+
         log.info("Tool unpublished: toolId={}", toolId);
         return buildDetail(tool);
+    }
+
+    private void refreshEndpointIfPublished(Long endpointId) {
+        endpointRepository.findById(endpointId).ifPresent(endpoint -> {
+            if (endpoint.getStatus() == EndpointStatus.PUBLISHED) {
+                try {
+                    endpointService.publish(endpointId);
+                    log.info("Endpoint re-registered after tool change: id={}", endpointId);
+                } catch (Exception e) {
+                    log.error("Failed to re-register endpoint {} after tool change: {}",
+                            endpointId, e.getMessage());
+                }
+            }
+        });
     }
 
     @Override
@@ -175,6 +195,38 @@ public class ToolServiceImpl implements ToolService {
                 .stdout(scriptResult.getStdout())
                 .executedScript(version.getScriptContent())
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public void deleteVersion(Long toolId, Long versionId) {
+        Tool tool = toolRepository.findById(toolId)
+                .orElseThrow(() -> new BusinessException(ResultCode.TOOL_NOT_FOUND));
+
+        ToolVersion version = toolVersionRepository.findById(versionId)
+                .orElseThrow(() -> new BusinessException(ResultCode.TOOL_VERSION_NOT_FOUND));
+
+        if (!version.getToolId().equals(toolId)) {
+            throw new BusinessException(ResultCode.TOOL_VERSION_NOT_FOUND);
+        }
+
+        if (versionId.equals(tool.getPublishedVersionId())) {
+            throw new BusinessException(ResultCode.TOOL_VERSION_CANNOT_DELETE_PUBLISHED);
+        }
+
+        toolParamRepository.deleteByVersionId(versionId);
+        toolVersionRepository.deleteById(versionId);
+
+        List<ToolVersion> remaining = toolVersionRepository.findByToolIdOrderByVersionNumberDesc(toolId);
+        if (remaining.isEmpty()) {
+            tool.setPublishedVersionId(null);
+            if (tool.getStatus() == ToolStatus.PUBLISHED || tool.getStatus() == ToolStatus.UPDATED) {
+                tool.setStatus(ToolStatus.DRAFT);
+            }
+            toolRepository.save(tool);
+        }
+
+        log.info("Tool version deleted: toolId={}, versionId={}", toolId, versionId);
     }
 
     @Override

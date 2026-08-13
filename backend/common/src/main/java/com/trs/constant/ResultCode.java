@@ -29,7 +29,8 @@ public enum ResultCode {
     TOOL_VERSION_NOT_FOUND(3003, "工具版本不存在"),
     TOOL_PUBLISH_VERSION_REQUIRED(3004, "请选择要发布的版本"),
     SCRIPT_EXECUTION_ERROR(3005, "脚本执行错误"),
-    SCRIPT_SECURITY_VIOLATION(3006, "脚本安全限制");
+    SCRIPT_SECURITY_VIOLATION(3006, "脚本安全限制"),
+    TOOL_VERSION_CANNOT_DELETE_PUBLISHED(3007, "不能删除正在发布的版本");
 
     private final int code;
     private final String message;

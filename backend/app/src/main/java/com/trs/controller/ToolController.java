@@ -67,6 +67,12 @@ public class ToolController {
         return Result.success(toolService.unpublish(id));
     }
 
+    @DeleteMapping("/tools/{toolId}/versions/{versionId}")
+    public Result<Void> deleteVersion(@PathVariable Long toolId, @PathVariable Long versionId) {
+        toolService.deleteVersion(toolId, versionId);
+        return Result.success();
+    }
+
     @PostMapping("/tools/{id}/test")
     public Result<ToolTestResult> test(@PathVariable Long id,
                                        @Valid @RequestBody TestRequest request) {
