@@ -66,7 +66,7 @@ mcp_server/
 ├── frontend/            # 前端应用
 │   ├── src/
 │   │   ├── components/      # 组件
-│   │   ├── pages/           # 页面
+│   │   ├── pages/           # 页面（endpoints/, tools/, logs/, apikeys/）
 │   │   ├── stores/          # Pinia状态管理
 │   │   ├── locales/         # 国际化
 │   │   ├── utils/           # 工具函数
@@ -181,8 +181,108 @@ REST API 基础路径为 `http://localhost:8080/api`，主要接口：
 | POST | `/api/endpoints/{id}/publish` | 发布端点 |
 | POST | `/api/endpoints/{id}/stop` | 停止端点 |
 | POST | `/api/endpoints/{id}/test` | 测试端点（获取工具集） |
+| GET | `/api/endpoints/{endpointId}/tools` | 获取端点下的工具列表 |
+| POST | `/api/endpoints/{endpointId}/tools` | 创建工具 |
+| PUT | `/api/tools/{id}` | 更新工具（创建新版本） |
+| DELETE | `/api/tools/{id}` | 删除工具（含所有版本） |
+| DELETE | `/api/tools/{toolId}/versions/{versionId}` | 删除指定版本（发布版本不可删除） |
+| POST | `/api/tools/{id}/publish` | 发布工具版本 |
+| POST | `/api/tools/{id}/unpublish` | 撤销工具发布 |
+| POST | `/api/tools/{id}/test` | 测试工具脚本 |
+| GET | `/api/tool-call-logs` | 查询工具调用日志（支持过滤分页） |
+| GET | `/api/api-keys` | 获取API Key列表 |
+| POST | `/api/api-keys` | 创建API Key |
+| PUT | `/api/api-keys/{id}` | 更新API Key |
+| PUT | `/api/api-keys/{id}/endpoints` | 更新API Key关联的Endpoint |
+| DELETE | `/api/api-keys/{id}` | 删除API Key |
 
 MCP端点基础路径为 `http://localhost:8080/mcp`，按配置路径自动拼接。
+
+## MCP客户端使用API Key
+
+MCP服务端点通过 API Key 进行访问控制，客户端需要在请求头中携带有效的 API Key 才能调用工具。
+
+### 创建API Key
+
+1. 登录管理后台（http://localhost:3000）
+2. 进入"API Key管理"页面
+3. 点击"新建API Key"
+4. 填写名称、描述、过期时间（可选）
+5. 选择该 Key 可访问的 Endpoint（支持多选）
+6. 保存后复制生成的 API Key（格式：`mcp-xxxxxx`）
+
+### 客户端配置
+
+MCP客户端需要在请求头中添加 `X-API-Key`：
+
+```http
+X-API-Key: mcp-xxxxxx
+```
+
+### 使用示例
+
+#### curl
+
+```bash
+# 初始化MCP会话
+curl -X POST http://localhost:8080/mcp/search \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -H "X-API-Key: mcp-xxxxxx" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-03-26",
+      "capabilities": {},
+      "clientInfo": {
+        "name": "my-client",
+        "version": "1.0.0"
+      }
+    }
+  }'
+```
+
+#### Python (使用 httpx)
+
+```python
+import httpx
+
+headers = {
+    "Content-Type": "application/json",
+    "Accept": "application/json, text/event-stream",
+    "X-API-Key": "mcp-xxxxxx"
+}
+
+payload = {
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {},
+        "clientInfo": {
+            "name": "my-client",
+            "version": "1.0.0"
+        }
+    }
+}
+
+response = httpx.post(
+    "http://localhost:8080/mcp/search",
+    headers=headers,
+    json=payload
+)
+print(response.text)
+```
+
+### 权限说明
+
+- 一个 API Key 可以关联多个 Endpoint
+- 未关联任何 Endpoint 的 Key 无法访问任何端点
+- Key 过期或被禁用后，所有关联的 Endpoint 都无法访问
+- 请求未授权的 Endpoint 会返回 401 错误
 
 ## 功能特性
 
@@ -193,6 +293,10 @@ MCP端点基础路径为 `http://localhost:8080/mcp`，按配置路径自动拼�
 - [x] MCP端点动态配置（增删改查）
 - [x] MCP端点发布/停止（动态注册到Spring AI MCP Server）
 - [x] MCP端点测试（以客户端身份连接并获取工具集）
+- [x] MCP工具配置（多版本管理、脚本编辑、参数定义）
+- [x] 工具版本查看与指定版本删除（发布版本受保护）
+- [x] 工具调用日志（记录参数、结果、耗时，支持多条件过滤查询）
+- [x] API Key访问控制（一Key对多Endpoint，启用/禁用、过期时间管理）
 
 ## 开发规范
 
@@ -285,6 +389,13 @@ pnpm coverage
 - czh
 
 ## 更新日志
+
+### v1.2.0 (2026-08-13)
+
+- 工具版本管理：支持查看历史版本内容，删除指定版本（发布版本受保护）
+- 工具调用日志：自动记录每次MCP调用的参数、结果、耗时和成功状态，支持多条件过滤查询
+- API Key 访问控制：支持为MCP端点配置独立的访问密钥，一个Key可关联多个Endpoint
+- MCP客户端必须在请求头携带 X-API-Key 才能访问MCP服务端点
 
 ### v1.1.0 (2026-08-10)
 
