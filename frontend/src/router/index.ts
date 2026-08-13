@@ -6,6 +6,7 @@ import Dashboard from '@/pages/Dashboard.vue'
 import EndpointList from '@/pages/endpoints/EndpointList.vue'
 import EndpointForm from '@/pages/endpoints/EndpointForm.vue'
 import ToolConfig from '@/pages/tools/ToolConfig.vue'
+import ToolCallLogs from '@/pages/logs/ToolCallLogs.vue'
 
 const routes = [
   {
@@ -43,6 +44,11 @@ const routes = [
         path: 'tools',
         name: 'ToolConfig',
         component: ToolConfig,
+      },
+      {
+        path: 'logs',
+        name: 'ToolCallLogs',
+        component: ToolCallLogs,
       },
     ],
   },

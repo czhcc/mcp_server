@@ -103,3 +103,38 @@ export interface ToolTestResult {
   errorMessage?: string
   executedScript?: string
 }
+
+export interface ToolCallLog {
+  id: number
+  endpointId?: number
+  endpointName?: string
+  endpointPath?: string
+  toolId?: number
+  toolName: string
+  inputArguments?: string
+  resultCode?: string
+  resultMessage?: string
+  resultData?: string
+  success: boolean
+  durationMs?: number
+  errorMessage?: string
+  createdAt: string
+}
+
+export interface PageResult<T> {
+  content: T[]
+  totalElements: number
+  totalPages: number
+  number: number
+  size: number
+}
+
+export interface ToolCallLogQuery {
+  endpointId?: number | null
+  toolName?: string
+  success?: boolean | null
+  startTime?: string
+  endTime?: string
+  page: number
+  size: number
+}
