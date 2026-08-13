@@ -1,6 +1,7 @@
 package com.trs.config;
 
 import com.trs.security.JwtAuthenticationFilter;
+import com.trs.security.McpApiKeyFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -30,6 +31,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final McpApiKeyFilter mcpApiKeyFilter;
     private final UserDetailsService userDetailsService;
 
     @Bean
@@ -42,6 +44,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**", "/api/users/init", "/actuator/**", "/mcp/**").permitAll()
                         .anyRequest().authenticated())
                 .authenticationProvider(authenticationProvider())
+                .addFilterBefore(mcpApiKeyFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
