@@ -129,10 +129,13 @@ public class McpEndpointRegistry {
                     structured.put("warnings", scriptResult.getWarnings() != null
                             ? scriptResult.getWarnings() : List.of());
 
+                    Map<String, Object> loggableMeta = new LinkedHashMap<>(mate);
+                    loggableMeta.remove("exchange");
+
                     toolCallLogService.recordCall(
                             endpointId, endpointName, endpointPath,
                             tool.getId(), tool.getName(),
-                            request.arguments(), scriptResult, durationMs, null);
+                            request.arguments(), loggableMeta, scriptResult, durationMs, null);
 
                     return McpSchema.CallToolResult.builder()
                             .addTextContent(textContent)
@@ -152,10 +155,14 @@ public class McpEndpointRegistry {
         if (exchange != null) {
             mate.put("exchange", exchange);
         }
-        if (request != null && request.arguments() != null) {
-            Object meta = request.arguments().get("_meta");
-            if (meta instanceof Map) {
-                mate.putAll((Map<String, Object>) meta);
+        if (request != null) {
+            if (request.meta() != null) {
+                mate.putAll(request.meta());
+            } else if (request.arguments() != null) {
+                Object meta = request.arguments().get("_meta");
+                if (meta instanceof Map) {
+                    mate.putAll((Map<String, Object>) meta);
+                }
             }
         }
         return mate;

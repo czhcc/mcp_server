@@ -15,6 +15,7 @@ public interface ToolCallLogService {
 
     void recordCall(Long endpointId, String endpointName, String endpointPath,
                     Long toolId, String toolName,
-                    Map<String, Object> arguments, com.trs.mcp.ScriptResult result,
+                    Map<String, Object> arguments, Map<String, Object> meta,
+                    com.trs.mcp.ScriptResult result,
                     long durationMs, String errorMessage);
 }

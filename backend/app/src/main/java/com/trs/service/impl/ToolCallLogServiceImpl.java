@@ -28,7 +28,8 @@ public class ToolCallLogServiceImpl implements ToolCallLogService {
     @Override
     public void recordCall(Long endpointId, String endpointName, String endpointPath,
                            Long toolId, String toolName,
-                           Map<String, Object> arguments, ScriptResult result,
+                           Map<String, Object> arguments, Map<String, Object> meta,
+                           ScriptResult result,
                            long durationMs, String errorMessage) {
         try {
             ToolCallLog logEntry = ToolCallLog.builder()
@@ -38,6 +39,7 @@ public class ToolCallLogServiceImpl implements ToolCallLogService {
                     .toolId(toolId)
                     .toolName(toolName)
                     .inputArguments(toJson(arguments))
+                    .metaContent(toJson(meta))
                     .resultCode(result != null ? result.getCode() : null)
                     .resultMessage(result != null ? truncate(result.getMessage(), 2000) : null)
                     .resultData(result != null ? toJson(result.getData()) : null)

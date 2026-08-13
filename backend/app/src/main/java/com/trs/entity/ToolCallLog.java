@@ -46,6 +46,9 @@ public class ToolCallLog {
     @Column(name = "input_arguments", columnDefinition = "TEXT")
     private String inputArguments;
 
+    @Column(name = "meta_content", columnDefinition = "TEXT")
+    private String metaContent;
+
     @Column(name = "result_code", length = 20)
     private String resultCode;
 
