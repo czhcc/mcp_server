@@ -133,6 +133,22 @@ export const useToolStore = defineStore('tool', () => {
     }
   }
 
+  const deleteVersion = async (toolId: number, versionId: number, endpointId: number): Promise<boolean> => {
+    try {
+      const response = await request.delete<ApiResponse<void>>(`/tools/${toolId}/versions/${versionId}`)
+      if (response.data.code === 200) {
+        await fetchByEndpoint(endpointId)
+        return true
+      }
+      error.value = response.data.message
+      return false
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { data?: { message?: string } } }
+      error.value = axiosErr.response?.data?.message || '删除版本失败'
+      return false
+    }
+  }
+
   return {
     tools,
     loading,
@@ -145,5 +161,6 @@ export const useToolStore = defineStore('tool', () => {
     publishVersion,
     unpublish,
     test,
+    deleteVersion,
   }
 })

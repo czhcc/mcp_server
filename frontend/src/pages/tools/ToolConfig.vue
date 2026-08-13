@@ -91,6 +91,12 @@
               </td>
               <td class="px-6 py-4 text-right space-x-2">
                 <button
+                  @click="openViewModal(tool)"
+                  class="text-purple-600 hover:text-purple-700 text-sm font-medium"
+                >
+                  {{ $t('tool.view') }}
+                </button>
+                <button
                   @click="openEditModal(tool)"
                   class="text-primary-600 hover:text-primary-700 text-sm font-medium"
                 >
@@ -118,7 +124,7 @@
                   {{ $t('tool.unpublish') }}
                 </button>
                 <button
-                  @click="handleDelete(tool)"
+                  @click="openDeleteVersionModal(tool)"
                   class="text-red-600 hover:text-red-700 text-sm font-medium"
                 >
                   {{ $t('tool.delete') }}
@@ -378,11 +384,143 @@
         </div>
       </div>
     </div>
+
+    <!-- 查看配置模态框 -->
+    <div v-if="showViewModal" class="fixed inset-0 z-50 flex items-center justify-center">
+      <div class="fixed inset-0 bg-black/50" @click="showViewModal = false"></div>
+      <div class="relative bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+          <h3 class="text-lg font-semibold text-gray-900">
+            {{ $t('tool.viewConfig') }}: {{ viewTargetTool?.name }}
+          </h3>
+          <button @click="showViewModal = false" class="text-gray-400 hover:text-gray-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="px-6 py-4 overflow-auto flex-1">
+          <div class="mb-4">
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('tool.viewVersion') }}</label>
+            <select v-model="viewSelectedVersionId" class="input-field max-w-xs">
+              <option v-for="v in viewTargetTool?.versions || []" :key="v.id" :value="v.id">
+                V{{ v.versionNumber }} ({{ v.createdAt }})
+              </option>
+            </select>
+          </div>
+          <div class="mb-4" v-if="viewTargetTool">
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('tool.description') }}</label>
+            <p class="text-sm text-gray-600">{{ viewTargetTool.description }}</p>
+          </div>
+          <div class="mb-4" v-if="viewSelectedVersion">
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('tool.params') }}</label>
+            <div v-if="viewSelectedVersion.params.length === 0" class="text-sm text-gray-400 py-2">
+              {{ $t('tool.noParams') }}
+            </div>
+            <table v-else class="w-full text-sm border border-gray-200 rounded-lg overflow-hidden">
+              <thead class="bg-gray-50 border-b border-gray-200">
+                <tr>
+                  <th class="text-left px-3 py-2 text-xs font-medium text-gray-600">{{ $t('tool.paramName') }}</th>
+                  <th class="text-left px-3 py-2 text-xs font-medium text-gray-600">{{ $t('tool.paramDescription') }}</th>
+                  <th class="text-left px-3 py-2 text-xs font-medium text-gray-600">{{ $t('tool.paramType') }}</th>
+                  <th class="text-center px-3 py-2 text-xs font-medium text-gray-600">{{ $t('tool.paramRequired') }}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200">
+                <tr v-for="param in viewSelectedVersion.params" :key="param.id || param.name">
+                  <td class="px-3 py-2 text-gray-900">{{ param.name }}</td>
+                  <td class="px-3 py-2 text-gray-600">{{ param.description }}</td>
+                  <td class="px-3 py-2 text-gray-600">{{ $t(`tool.type_${param.dataType}`) }}</td>
+                  <td class="px-3 py-2 text-center">
+                    <span v-if="param.required" class="text-green-600">✓</span>
+                    <span v-else class="text-gray-400">-</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div v-if="viewSelectedVersion">
+            <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('tool.scriptContent') }}</label>
+            <pre class="p-4 bg-gray-900 text-green-400 rounded-lg text-sm overflow-auto max-h-80 font-mono">{{ viewSelectedVersion.scriptContent }}</pre>
+          </div>
+        </div>
+        <div class="px-6 py-3 border-t border-gray-200 flex justify-end">
+          <button @click="showViewModal = false" class="btn-secondary text-sm">{{ $t('tool.close') }}</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 删除版本模态框 -->
+    <div v-if="showDeleteVersionModal" class="fixed inset-0 z-50 flex items-center justify-center">
+      <div class="fixed inset-0 bg-black/50" @click="showDeleteVersionModal = false"></div>
+      <div class="relative bg-white rounded-lg shadow-xl max-w-lg w-full mx-4 flex flex-col">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200">
+          <h3 class="text-lg font-semibold text-gray-900">{{ $t('tool.deleteVersion') }}</h3>
+          <button @click="showDeleteVersionModal = false" class="text-gray-400 hover:text-gray-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="px-6 py-4">
+          <p class="text-sm text-gray-600 mb-1">
+            {{ $t('tool.title') }}: <span class="font-medium text-gray-900">{{ deleteVersionTargetTool?.name }}</span>
+          </p>
+          <p class="text-xs text-red-500 mb-3">{{ $t('tool.deleteVersionWarning') }}</p>
+          <div v-if="!deleteVersionTargetTool?.versions || deleteVersionTargetTool.versions.length === 0" class="text-sm text-gray-400 py-4 text-center">
+            {{ $t('tool.noVersion') }}
+          </div>
+          <div v-else class="space-y-2">
+            <label
+              v-for="version in deleteVersionTargetTool?.versions || []"
+              :key="version.id"
+              class="flex items-center gap-3 p-3 border rounded-lg"
+              :class="[
+                version.id === deleteVersionTargetTool?.publishedVersionId
+                  ? 'border-gray-200 bg-gray-50 opacity-60 cursor-not-allowed'
+                  : 'border-gray-200 cursor-pointer hover:bg-gray-50',
+                deleteVersionSelectedId === version.id ? 'border-red-500 bg-red-50' : ''
+              ]"
+            >
+              <input
+                v-model="deleteVersionSelectedId"
+                :value="version.id"
+                type="radio"
+                name="deleteVersion"
+                class="text-red-600"
+                :disabled="version.id === deleteVersionTargetTool?.publishedVersionId"
+              />
+              <div class="flex-1">
+                <span class="font-medium text-gray-900">V{{ version.versionNumber }}</span>
+                <span class="ml-2 text-xs text-gray-500">{{ version.createdAt }}</span>
+                <span class="ml-2 text-xs text-gray-500">({{ version.params.length }} {{ $t('tool.params') }})</span>
+              </div>
+              <span
+                v-if="version.id === deleteVersionTargetTool?.publishedVersionId"
+                class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700"
+              >
+                {{ $t('tool.publishedTag') }}
+              </span>
+            </label>
+          </div>
+        </div>
+        <div class="px-6 py-3 border-t border-gray-200 flex justify-end gap-3">
+          <button @click="showDeleteVersionModal = false" class="btn-secondary text-sm">{{ $t('tool.cancel') }}</button>
+          <button
+            @click="handleDeleteVersion"
+            :disabled="!deleteVersionSelectedId"
+            class="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {{ $t('tool.delete') }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useEndpointStore } from '@/stores/endpoint'
 import { useToolStore } from '@/stores/tool'
 import type { Tool, ToolRequest, ToolVersionInfo, ToolTestResult } from '@/types'
@@ -406,6 +544,17 @@ const testTargetTool = ref<Tool | null>(null)
 const testTargetVersion = ref<ToolVersionInfo | null>(null)
 const testArguments = reactive<Record<string, string>>({})
 const testResult = ref<ToolTestResult | null>(null)
+const showViewModal = ref(false)
+const viewTargetTool = ref<Tool | null>(null)
+const viewSelectedVersionId = ref<number | null>(null)
+const showDeleteVersionModal = ref(false)
+const deleteVersionTargetTool = ref<Tool | null>(null)
+const deleteVersionSelectedId = ref<number | null>(null)
+
+const viewSelectedVersion = computed(() => {
+  if (!viewTargetTool.value || !viewSelectedVersionId.value) return null
+  return viewTargetTool.value.versions?.find(v => v.id === viewSelectedVersionId.value) || null
+})
 
 const formData = reactive<ToolRequest>({
   name: '',
@@ -557,10 +706,28 @@ const handleTest = async () => {
   }
 }
 
-const handleDelete = async (tool: Tool) => {
-  if (!confirm(`确认删除工具 "${tool.name}"？所有版本和参数将一并删除。`)) return
-  if (selectedEndpointId.value) {
-    await toolStore.remove(tool.id, selectedEndpointId.value)
+const openViewModal = (tool: Tool) => {
+  viewTargetTool.value = tool
+  const latest = tool.latestVersion || tool.versions?.[0]
+  viewSelectedVersionId.value = latest?.id || null
+  showViewModal.value = true
+}
+
+const openDeleteVersionModal = (tool: Tool) => {
+  deleteVersionTargetTool.value = tool
+  deleteVersionSelectedId.value = null
+  showDeleteVersionModal.value = true
+}
+
+const handleDeleteVersion = async () => {
+  if (!deleteVersionTargetTool.value || !deleteVersionSelectedId.value || !selectedEndpointId.value) return
+  const success = await toolStore.deleteVersion(
+    deleteVersionTargetTool.value.id,
+    deleteVersionSelectedId.value,
+    selectedEndpointId.value
+  )
+  if (success) {
+    showDeleteVersionModal.value = false
   }
 }
 
