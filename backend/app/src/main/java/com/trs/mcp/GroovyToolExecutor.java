@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.codehaus.groovy.control.CompilerConfiguration;
 import org.codehaus.groovy.control.customizers.ImportCustomizer;
 import org.codehaus.groovy.control.customizers.SecureASTCustomizer;
+import org.codehaus.groovy.runtime.MethodClosure;
 import org.springframework.stereotype.Component;
 
 import java.io.ByteArrayOutputStream;
@@ -120,6 +121,8 @@ public class GroovyToolExecutor {
                 "OK", ScriptResult.CODE_OK,
                 "FAIL", ScriptResult.CODE_FAIL
         ));
+
+        binding.setVariable("rest", new MethodClosure(new ScriptRestHelper(), "call"));
 
         return binding;
     }
