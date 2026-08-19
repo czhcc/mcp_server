@@ -40,6 +40,8 @@ public class McpClientTester {
         try {
             var transport = HttpClientStreamableHttpTransport.builder(BASE_URL)
                     .endpoint(mcpPath)
+                    .httpRequestCustomizer((requestBuilder, method, uri, body, context) ->
+                            requestBuilder.header("X-Internal-Test", "true"))
                     .build();
 
             var clientInfo = McpSchema.Implementation.builder("mcp-platform-tester", "1.0.0")

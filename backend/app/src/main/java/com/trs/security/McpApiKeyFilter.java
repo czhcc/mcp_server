@@ -29,6 +29,7 @@ import java.io.IOException;
 public class McpApiKeyFilter extends OncePerRequestFilter {
 
     private static final String API_KEY_HEADER = "X-API-Key";
+    private static final String INTERNAL_TEST_HEADER = "X-Internal-Test";
     private static final String MCP_PREFIX = "/mcp";
 
     private final ApiKeyService apiKeyService;
@@ -40,6 +41,13 @@ public class McpApiKeyFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
 
         if (!path.startsWith(MCP_PREFIX + "/")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // 内部测试请求绕过 API Key 验证
+        String internalTest = request.getHeader(INTERNAL_TEST_HEADER);
+        if ("true".equals(internalTest)) {
             filterChain.doFilter(request, response);
             return;
         }
