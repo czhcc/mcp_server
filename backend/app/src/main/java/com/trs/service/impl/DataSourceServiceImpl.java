@@ -71,12 +71,10 @@ public class DataSourceServiceImpl implements DataSourceService {
 
         existing.setName(ds.getName());
         existing.setDescription(ds.getDescription());
-        existing.setHost(ds.getHost());
-        existing.setPort(ds.getPort());
-        existing.setDatabaseName(ds.getDatabaseName());
+        existing.setJdbcUrl(ds.getJdbcUrl());
+        existing.setDriverClassName(ds.getDriverClassName());
         existing.setUsername(ds.getUsername());
         existing.setPassword(ds.getPassword());
-        existing.setJdbcParams(ds.getJdbcParams());
         existing.setDriverPath(ds.getDriverPath());
 
         DataSource saved = dataSourceRepository.save(existing);

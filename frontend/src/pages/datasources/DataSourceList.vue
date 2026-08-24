@@ -17,8 +17,8 @@
           <tr>
             <th class="text-left px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">{{ $t('datasource.name') }}</th>
             <th class="text-left px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">{{ $t('datasource.description') }}</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">{{ $t('datasource.host') }}:{{ $t('datasource.port') }}</th>
-            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">{{ $t('datasource.databaseName') }}</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">{{ $t('datasource.jdbcUrl') }}</th>
+            <th class="text-left px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">{{ $t('datasource.driverClassName') }}</th>
             <th class="text-right px-6 py-3 text-xs font-semibold text-gray-600 uppercase tracking-wide">{{ $t('datasource.actions') }}</th>
           </tr>
         </thead>
@@ -32,8 +32,8 @@
           <tr v-for="ds in dsStore.dataSources" :key="ds.id" class="hover:bg-gray-50 transition-colors">
             <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ ds.name }}</td>
             <td class="px-6 py-4 text-sm text-gray-600">{{ ds.description || '-' }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600 font-mono">{{ ds.host }}:{{ ds.port }}</td>
-            <td class="px-6 py-4 text-sm text-gray-600">{{ ds.databaseName }}</td>
+            <td class="px-6 py-4 text-sm text-gray-600 font-mono break-all">{{ ds.jdbcUrl }}</td>
+            <td class="px-6 py-4 text-sm text-gray-600 font-mono break-all">{{ ds.driverClassName }}</td>
             <td class="px-6 py-4 text-right space-x-2">
               <button @click="openEditModal(ds)" class="text-primary-600 hover:text-primary-700 text-sm font-medium">
                 {{ $t('datasource.edit') }}
@@ -82,26 +82,18 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-4">
-            <div class="col-span-2">
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                {{ $t('datasource.host') }} <span class="text-red-500">*</span>
-              </label>
-              <input v-model="formData.host" type="text" class="input-field" :placeholder="$t('datasource.hostPlaceholder')" />
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">
-                {{ $t('datasource.port') }} <span class="text-red-500">*</span>
-              </label>
-              <input v-model.number="formData.port" type="number" class="input-field" :placeholder="$t('datasource.portPlaceholder')" />
-            </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">
+              {{ $t('datasource.jdbcUrl') }} <span class="text-red-500">*</span>
+            </label>
+            <input v-model="formData.jdbcUrl" type="text" class="input-field font-mono" :placeholder="$t('datasource.jdbcUrlPlaceholder')" />
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">
-              {{ $t('datasource.databaseName') }} <span class="text-red-500">*</span>
+              {{ $t('datasource.driverClassName') }} <span class="text-red-500">*</span>
             </label>
-            <input v-model="formData.databaseName" type="text" class="input-field" :placeholder="$t('datasource.databaseNamePlaceholder')" />
+            <input v-model="formData.driverClassName" type="text" class="input-field font-mono" :placeholder="$t('datasource.driverClassNamePlaceholder')" />
           </div>
 
           <div class="grid grid-cols-2 gap-4">
@@ -117,11 +109,6 @@
               </label>
               <input v-model="formData.password" type="password" class="input-field" :placeholder="$t('datasource.passwordPlaceholder')" />
             </div>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">{{ $t('datasource.jdbcParams') }}</label>
-            <input v-model="formData.jdbcParams" type="text" class="input-field" :placeholder="$t('datasource.jdbcParamsPlaceholder')" />
           </div>
 
           <div>
@@ -204,12 +191,10 @@ const testResult = ref<DataSourceTestResult | null>(null)
 const emptyForm = (): DataSourceRequest => ({
   name: '',
   description: '',
-  host: '',
-  port: 3306,
-  databaseName: '',
+  jdbcUrl: '',
+  driverClassName: '',
   username: '',
   password: '',
-  jdbcParams: '',
   driverPath: '',
 })
 
@@ -228,19 +213,18 @@ const openEditModal = (ds: DataSource) => {
   Object.assign(formData, {
     name: ds.name,
     description: ds.description || '',
-    host: ds.host,
-    port: ds.port,
-    databaseName: ds.databaseName,
+    jdbcUrl: ds.jdbcUrl,
+    driverClassName: ds.driverClassName,
     username: ds.username,
     password: ds.password,
-    jdbcParams: ds.jdbcParams || '',
     driverPath: ds.driverPath || '',
   })
   showFormModal.value = true
 }
 
 const handleSave = async () => {
-  if (!formData.name.trim() || !formData.host || !formData.databaseName || !formData.username || !formData.password) return
+  if (!formData.name.trim() || !formData.jdbcUrl.trim() || !formData.driverClassName.trim()
+    || !formData.username.trim() || !formData.password) return
   saving.value = true
   try {
     if (isEdit.value && editingId.value) {

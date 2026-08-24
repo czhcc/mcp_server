@@ -175,12 +175,10 @@ export interface DataSource {
   id: number
   name: string
   description?: string
-  host: string
-  port: number
-  databaseName: string
+  jdbcUrl: string
+  driverClassName: string
   username: string
   password: string
-  jdbcParams?: string
   driverPath?: string
   createdAt?: string
   updatedAt?: string
@@ -189,12 +187,10 @@ export interface DataSource {
 export interface DataSourceRequest {
   name: string
   description?: string
-  host: string
-  port: number
-  databaseName: string
+  jdbcUrl: string
+  driverClassName: string
   username: string
   password: string
-  jdbcParams?: string
   driverPath?: string
 }
 

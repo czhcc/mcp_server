@@ -497,6 +497,17 @@ pnpm test
 pnpm coverage
 ```
 
+## 外部数据源配置
+
+系统中的业务数据源使用完整 JDBC 配置，不读取 `application-*.yml` 中平台自身的 `spring.datasource`：
+
+- `jdbcUrl`：完整 JDBC URL，例如 `jdbc:postgresql://192.168.31.112:5432/workflow_db`
+- `driverClassName`：JDBC 驱动类名，例如 `org.postgresql.Driver`
+- `username` / `password`：目标数据库账号和密码
+- `driverPath`：可选，服务器本地 JDBC 驱动 JAR 的完整路径
+
+配置 `driverPath` 时，测试连接和 SQL 执行会从指定 JAR 动态加载 `driverClassName`；未配置时，驱动类必须已包含在应用类路径中。
+
 ## 数据库
 
 使用SQLite数据库，数据文件存储在项目根目录的`data`文件夹中。

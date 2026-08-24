@@ -7,7 +7,6 @@ import com.trs.service.dto.SqlExecutionResult;
 import com.trs.util.Result;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,12 +45,10 @@ public class DataSourceController {
         DataSource ds = new DataSource();
         ds.setName(request.getName());
         ds.setDescription(request.getDescription());
-        ds.setHost(request.getHost());
-        ds.setPort(request.getPort());
-        ds.setDatabaseName(request.getDatabaseName());
+        ds.setJdbcUrl(request.getJdbcUrl());
+        ds.setDriverClassName(request.getDriverClassName());
         ds.setUsername(request.getUsername());
         ds.setPassword(request.getPassword());
-        ds.setJdbcParams(request.getJdbcParams());
         ds.setDriverPath(request.getDriverPath());
         return Result.success(dataSourceService.create(ds));
     }
@@ -61,12 +58,10 @@ public class DataSourceController {
         DataSource ds = new DataSource();
         ds.setName(request.getName());
         ds.setDescription(request.getDescription());
-        ds.setHost(request.getHost());
-        ds.setPort(request.getPort());
-        ds.setDatabaseName(request.getDatabaseName());
+        ds.setJdbcUrl(request.getJdbcUrl());
+        ds.setDriverClassName(request.getDriverClassName());
         ds.setUsername(request.getUsername());
         ds.setPassword(request.getPassword());
-        ds.setJdbcParams(request.getJdbcParams());
         ds.setDriverPath(request.getDriverPath());
         return Result.success(dataSourceService.update(id, ds));
     }
@@ -97,22 +92,17 @@ public class DataSourceController {
 
         private String description;
 
-        @NotBlank(message = "主机不能为空")
-        private String host;
+        @NotBlank(message = "JDBC URL不能为空")
+        private String jdbcUrl;
 
-        @NotNull(message = "端口不能为空")
-        private Integer port;
-
-        @NotBlank(message = "数据库名不能为空")
-        private String databaseName;
+        @NotBlank(message = "驱动类名不能为空")
+        private String driverClassName;
 
         @NotBlank(message = "用户名不能为空")
         private String username;
 
         @NotBlank(message = "密码不能为空")
         private String password;
-
-        private String jdbcParams;
 
         private String driverPath;
     }
