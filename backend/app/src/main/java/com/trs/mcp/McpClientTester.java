@@ -6,6 +6,7 @@ import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientStreamableHttpTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Duration;
@@ -24,7 +25,11 @@ import java.util.List;
 @Slf4j
 public class McpClientTester {
 
-    private static final String BASE_URL = "http://localhost:8080";
+    private final String baseUrl;
+
+    public McpClientTester(@Value("${mcp.tester.base-url:http://localhost:${server.port:8080}}") String baseUrl) {
+        this.baseUrl = baseUrl;
+    }
 
     /**
      * 以MCP客户端身份连接端点并获取工具集
@@ -33,12 +38,12 @@ public class McpClientTester {
      * @return 测试结果，包含工具列表或错误信息
      */
     public EndpointTestResult test(String mcpPath) {
-        String url = BASE_URL + mcpPath;
+        String url = baseUrl + mcpPath;
         log.info("Testing MCP endpoint: {}", url);
 
         McpSyncClient client = null;
         try {
-            var transport = HttpClientStreamableHttpTransport.builder(BASE_URL)
+            var transport = HttpClientStreamableHttpTransport.builder(baseUrl)
                     .endpoint(mcpPath)
                     .httpRequestCustomizer((requestBuilder, method, uri, body, context) ->
                             requestBuilder.header("X-Internal-Test", "true"))

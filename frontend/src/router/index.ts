@@ -8,6 +8,8 @@ import EndpointForm from '@/pages/endpoints/EndpointForm.vue'
 import ToolConfig from '@/pages/tools/ToolConfig.vue'
 import ToolCallLogs from '@/pages/logs/ToolCallLogs.vue'
 import ApiKeyManagement from '@/pages/apikeys/ApiKeyManagement.vue'
+import DataSourceList from '@/pages/datasources/DataSourceList.vue'
+import SqlExecutor from '@/pages/datasources/SqlExecutor.vue'
 
 const routes = [
   {
@@ -56,6 +58,16 @@ const routes = [
         name: 'ApiKeyManagement',
         component: ApiKeyManagement,
       },
+      {
+        path: 'datasources',
+        name: 'DataSourceList',
+        component: DataSourceList,
+      },
+      {
+        path: 'datasources/:id/sql',
+        name: 'SqlExecutor',
+        component: SqlExecutor,
+      },
     ],
   },
   {
@@ -69,7 +81,7 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach((to, from, next) => {
+router.beforeEach((to, _from, next) => {
   const authStore = useAuthStore()
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {

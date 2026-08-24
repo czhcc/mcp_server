@@ -170,3 +170,45 @@ export interface ApiKeyUpdateRequest {
   enabled?: boolean
   expiresAt?: string | null
 }
+
+export interface DataSource {
+  id: number
+  name: string
+  description?: string
+  host: string
+  port: number
+  databaseName: string
+  username: string
+  password: string
+  jdbcParams?: string
+  driverPath?: string
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface DataSourceRequest {
+  name: string
+  description?: string
+  host: string
+  port: number
+  databaseName: string
+  username: string
+  password: string
+  jdbcParams?: string
+  driverPath?: string
+}
+
+export interface DataSourceTestResult {
+  success: boolean
+  message: string
+}
+
+export interface SqlExecutionResult {
+  success: boolean
+  hasResultSet: boolean
+  columns?: string[]
+  rows?: unknown[][]
+  affectedRows?: number
+  durationMs?: number
+  errorMessage?: string
+}

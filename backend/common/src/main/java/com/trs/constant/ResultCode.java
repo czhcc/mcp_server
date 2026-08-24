@@ -36,7 +36,10 @@ public enum ResultCode {
     API_KEY_INVALID(4002, "API Key无效或已禁用"),
     API_KEY_EXPIRED(4003, "API Key已过期"),
     API_KEY_ACCESS_DENIED(4004, "API Key无权访问该Endpoint"),
-    API_KEY_NAME_CONFLICT(4005, "API Key名称已存在");
+    API_KEY_NAME_CONFLICT(4005, "API Key名称已存在"),
+
+    DATASOURCE_NOT_FOUND(5001, "数据源不存在"),
+    DATASOURCE_NAME_CONFLICT(5002, "数据源名称已存在");
 
     private final int code;
     private final String message;
