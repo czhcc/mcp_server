@@ -11,17 +11,18 @@ services:
       dockerfile: docker/Dockerfile.backend
     container_name: mcp-platform-backend
     ports:
-      - "8080:8080"
+      - "${MCP_BACKEND_PORT}:${MCP_BACKEND_PORT}"
     environment:
-      - SPRING_PROFILES_ACTIVE=prod
-      - JWT_SECRET=${JWT_SECRET:-mcp-platform-jwt-secret-key-2026}
+      SPRING_PROFILES_ACTIVE: prod
+      MCP_BACKEND_PORT: ${MCP_BACKEND_PORT}
+      JWT_SECRET: ${JWT_SECRET}
     volumes:
       - ./data:/app/data
     networks:
       - mcp-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:8080/api/actuator/health"]
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:$${MCP_BACKEND_PORT}/api/actuator/health || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -33,14 +34,17 @@ services:
       dockerfile: docker/Dockerfile.frontend
     container_name: mcp-platform-frontend
     ports:
-      - "80:80"
+      - "${MCP_FRONTEND_PORT}:${MCP_FRONTEND_PORT}"
+    environment:
+      MCP_FRONTEND_PORT: ${MCP_FRONTEND_PORT}
+      MCP_BACKEND_PORT: ${MCP_BACKEND_PORT}
     depends_on:
       - backend
     networks:
       - mcp-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:$${MCP_FRONTEND_PORT}/ || exit 1"]
       interval: 30s
       timeout: 10s
       retries: 3

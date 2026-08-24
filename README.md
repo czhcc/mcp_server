@@ -154,6 +154,11 @@ cd docker
 # 复制环境变量文件
 cp .env.example .env
 
+# 按需修改 .env 中的后端、前端和开发服务器端口
+# MCP_BACKEND_PORT=8080
+# MCP_FRONTEND_PORT=80
+# MCP_FRONTEND_DEV_PORT=3000
+
 # 启动服务
 docker-compose up -d
 
